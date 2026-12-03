@@ -10,7 +10,7 @@ function tanggalDdmmyyyy() {
 }
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest MBR_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest MBR ${tanggalDdmmyyyy()}`;
 const KBLI_TEST = "68111";
 const FILE_DOKUMEN = "./tests/UploadFile/SampleDocument.pdf";
 
@@ -54,7 +54,7 @@ test("Positive Case: MBR", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server, delay diperlukan agar hasil tidak kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
   await opsiLokasiPertama.click();
@@ -140,20 +140,22 @@ test("Positive Case: MBR", async ({ page }) => {
 
   // ===== Object khusus MBR: pertanyaan, info Kondisi Tertentu, unggah dokumen RTR =====
   // Teks pertanyaan berada di luar wrapper radio Vuetify -> naik ke ancestor terdekat yang punya radio.
-  const pertanyaanMbr = page
-    .getByText("Apakah Anda melakukan pembangunan rumah bagi masyarakat berpenghasilan rendah", { exact: false })
-    .first();
+  const pertanyaanMbr = page.getByText("Apakah Anda melakukan pembangunan rumah bagi masyarakat berpenghasilan rendah", { exact: false }).first();
   await expect(pertanyaanMbr).toBeVisible({ timeout: 60000 });
   const grupMbr = pertanyaanMbr.locator("xpath=ancestor::*[.//input[@type='radio']][1]");
-  const radioYaMbr = grupMbr.getByRole("radio", { name: "Ya", exact: true });
+  // Grup bisa memuat lebih dari satu radio "Ya" -> pakai .first() agar tidak strict mode violation.
+  const radioYaMbr = grupMbr.getByRole("radio", { name: "Ya", exact: true }).first();
   await radioYaMbr.check({ force: true, timeout: 30000 });
   await expect(radioYaMbr).toBeChecked({ timeout: 60000 });
 
-  await expect(page.getByText("Anda termasuk Kondisi Tertentu Pasal 27", { exact: false })).toBeVisible({ timeout: 60000 });
+  const infoKondisiTertentu = page.getByText("Anda termasuk Kondisi Tertentu Pasal 27", { exact: false }).first();
+  await expect(infoKondisiTertentu).toBeVisible({ timeout: 60000 });
 
   // Muncul setelah radio "Ya" dipilih; tanpa dicentang tombol Selanjutnya tidak bisa lanjut.
-  const checkboxPernyataanMbr = page.locator("//input[starts-with(@id,'checkbox-v-')]");
-  await expect(checkboxPernyataanMbr).toBeVisible({ timeout: 60000 });
+  // XPath global bisa mengenai checkbox lain di halaman -> batasi ke grup Kondisi Tertentu.
+  const grupKondisiTertentu = infoKondisiTertentu.locator("xpath=ancestor::*[.//input[@type='checkbox']][1]");
+  const checkboxPernyataanMbr = grupKondisiTertentu.locator("input[type='checkbox']").first();
+  await checkboxPernyataanMbr.scrollIntoViewIfNeeded();
   await checkboxPernyataanMbr.check({ force: true, timeout: 30000 });
   await expect(checkboxPernyataanMbr).toBeChecked({ timeout: 60000 });
 

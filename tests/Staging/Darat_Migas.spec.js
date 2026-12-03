@@ -10,7 +10,7 @@ function tanggalDdmmyyyy() {
 }
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest Migas_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest Migas ${tanggalDdmmyyyy()}`;
 const KBLI_TEST = "06100";
 const FILE_DOKUMEN = "./tests/UploadFile/SampleDocument.pdf";
 
@@ -52,7 +52,7 @@ test("Positive Case: Migas", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server; mengetik terlalu cepat membuat hasil kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
   await opsiLokasiPertama.click();

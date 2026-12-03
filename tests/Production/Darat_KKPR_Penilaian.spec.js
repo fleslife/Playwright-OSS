@@ -10,7 +10,7 @@ function tanggalDdmmyyyy() {
 }
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest KKPR_Penilaian_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest KKPR Penilaian ${tanggalDdmmyyyy()}`;
 
 test("Positive Case: KKPR Penilaian", async ({ page }) => {
   // Timeout total test dinaikkan karena banyak expect memakai timeout 60s.
@@ -34,7 +34,7 @@ test("Positive Case: KKPR Penilaian", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Ketik lambat agar autocomplete sempat memuat hasil dari server
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
 
   const opsiLokasi = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`);
   await expect(opsiLokasi).toBeVisible({ timeout: 60000 });

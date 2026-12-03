@@ -2,7 +2,7 @@
 import { login } from "../helpers/login.js";
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest WIUP_05101_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest WIUP (05101) ${tanggalDdmmyyyy()}`;
 const KBLI_TEST = "05101";
 const RUANG_LINGKUP_TEST = "IUP Tahap eksplorasi";
 const FILE_DOKUMEN = "./tests/UploadFile/SampleDocument.pdf";
@@ -38,11 +38,7 @@ async function tutupPopupJikaMuncul(page, teksPopup, timeout = 20000) {
 
 /** Teks semua dialog yang terbuka, digabung; null bila tidak ada. */
 async function teksDialog(page) {
-  const dialogs = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('[role="dialog"]')).map((el) =>
-      (el.innerText || "").replace(/\s+/g, " ")
-    )
-  );
+  const dialogs = await page.evaluate(() => Array.from(document.querySelectorAll('[role="dialog"]')).map((el) => (el.innerText || "").replace(/\s+/g, " ")));
   return dialogs.length ? dialogs.join(" ") : null;
 }
 
@@ -88,7 +84,7 @@ async function lihatDokumenDanKembali(page) {
   await expect(page.locator(".v-overlay--active")).toHaveCount(0, { timeout: 60000 });
 }
 
-test("Positive Case: WIUP 05101 (Tanpa KKPR, Terbit Otomatis)", async ({ page }) => {
+test("Positive Case: WIUP (05101)", async ({ page }) => {
   test.setTimeout(300_000);
 
   await login(page, { environment: "staging", zoomOut: true });
@@ -108,7 +104,7 @@ test("Positive Case: WIUP 05101 (Tanpa KKPR, Terbit Otomatis)", async ({ page })
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server; mengetik terlalu cepat membuat hasil kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
   await opsiLokasiPertama.click();
@@ -227,10 +223,6 @@ test("Positive Case: WIUP 05101 (Tanpa KKPR, Terbit Otomatis)", async ({ page })
   await tombolProses.first().click();
 
   // ===== Verifikasi dokumen terbit =====
-  const barisDokumen = page
-    .getByRole("row")
-    .filter({ hasText: "Tanpa KKPR (Utama)" })
-    .filter({ hasText: "Terbit Otomatis" })
-    .first();
+  const barisDokumen = page.getByRole("row").filter({ hasText: "Tanpa KKPR (Utama)" }).filter({ hasText: "Terbit Otomatis" }).first();
   await expect(barisDokumen).toBeVisible({ timeout: 120000 });
 });

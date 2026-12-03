@@ -1,5 +1,5 @@
-/**
- * KKPR Darat — scenario UUCK (perizinan berusaha yang berlaku efektif sebelum UU Cipta Kerja).
+﻿/**
+ * KKPR Darat â€” scenario UUCK (perizinan berusaha yang berlaku efektif sebelum UU Cipta Kerja).
  *
  * Alur: step 1 Data Lokasi Usaha (pertanyaan UUCK dijawab "Ya") -> step 2 Kegiatan Usaha
  * Utama + blok Perizinan efektif (Penerbit, Nomor, Tanggal Terbit, Dokumen izin) ->
@@ -20,7 +20,7 @@ function tanggalDdmmyyyy() {
 }
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest UUCK_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest UUCK ${tanggalDdmmyyyy()}`;
 const KBLI_TEST = "56101";
 const RUANG_LINGKUP_TEST = "Restoran";
 const FILE_DOKUMEN = "./tests/UploadFile/SampleDocument.pdf";
@@ -40,7 +40,7 @@ async function tungguUploadSelesai(scope) {
 
 /**
  * Popup informasi (penyesuaian KBLI / RDTR) tidak selalu muncul, tergantung data master.
- * Popup di alur ini tampil maksimal ±4 detik setelah aksi pemicunya, jadi 10 detik sudah
+ * Popup di alur ini tampil maksimal Â±4 detik setelah aksi pemicunya, jadi 10 detik sudah
  * cukup; bila popup tidak muncul helper menunggu sampai timeout habis sebelum lanjut.
  */
 async function tutupPopupJikaMuncul(page, teksPopup, timeout = 10000) {
@@ -90,7 +90,7 @@ test("Positive Case: UUCK", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server; mengetik terlalu cepat membuat hasil kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
   await opsiLokasiPertama.click();

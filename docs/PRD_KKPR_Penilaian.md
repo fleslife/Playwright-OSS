@@ -38,7 +38,7 @@ Pengguna (Pelaku Usaha) yang sudah login ke aplikasi OSS dapat mengajukan **KKPR
 - Verifikasi: muncul popup peringatan **"RDTR Tidak Tersedia"** (karena lokasi non-RDTR).
 - Klik tombol **"Mengerti"**.
 - Jawab **"Tidak"** pada pertanyaan penguasaan lahan.
-- Isi **Nama Usaha** = "AutomationTest KKPR_Penilaian".
+- Isi **Nama Usaha** = "AutomationTest KKPR Penilaian".
 - Verifikasi: nama usaha terisi, 1 baris KBLI Periklanan muncul di tabel "Daftar Bidang Usaha", teks "Kegiatan Usaha Utama" dan "73100 - Aktivitas Periklanan" tampil, tombol **"Selanjutnya"** enabled.
 
 ## Requirement 5: Cleanup

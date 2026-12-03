@@ -21,14 +21,146 @@ bagian 1 (perintah `node .\node_modules\@playwright\test\cli.js ...`, bukan `npx
 | `tests/Staging/Darat_PenguasaanLahan_MilikSendiri.spec.js` | staging | `56101` | Lolos |
 | `tests/Staging/Darat_PenguasaanLahan_NonKondisi.spec.js` | staging | `56101` | Lolos |
 | `tests/Staging/Darat_UUCK.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_KEK.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_IKN.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_KI.spec.js` | staging | `10723` | Lolos |
+| `tests/Staging/Darat_KPBPB_Sebagian.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_KPBPB_Seluruh.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_RDTR.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_Kolektif.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_SatuLini.spec.js` | staging | `15201` + `46413` | Lolos |
+| `tests/Staging/Darat_Mikro.spec.js` | staging | `56101` | Lolos |
 | `tests/Production/Darat_KKPR_Penilaian.spec.js` | production | `56101` | Lolos |
 | `tests/Production/Darat_PenguasaanLahan.spec.js` | production | `56101` | Lolos |
 
 ### Belum diimplementasikan (file 0 byte)
 
-`Darat_RDTR`, `Darat_Mikro`, `Darat_SatuLini`, `Darat_WIUP_WIUPK`,
-`Darat_IKN`, `Darat_KI`, `Darat_KEK`, `Darat_Kolektif`,
-`Darat_KPBPB_Batam`. Jangan diasumsikan sudah berjalan.
+`Darat_WIUP_WIUPK`. Jangan diasumsikan sudah berjalan.
+
+### Varian Mikro (KBLI 56101)
+
+`tests/Staging/Darat_Mikro.spec.js` — sudah diverifikasi runtime (chromium, staging).
+Perbedaan dari KKPR Penilaian biasa:
+
+1. **Step 1 tanpa pertanyaan UUCK** — cukup pilih lokasi, lalu isi dua pertanyaan
+   `Tidak` (Obvitnas, PSN). Jangan meng-assert adanya blok `Berlaku Efektif` > 0.
+2. **Step 2 tanpa pertanyaan Penguasaan Lahan** — KBLI `56101` dengan ruang lingkup
+   `Rumah / Warung Makan`, lalu langsung isi `Nama Usaha`.
+3. **Popup `PENYESUAIAN KBLI 2020 KE KBLI 2025` tetap muncul** (terverifikasi lewat
+   screenshot), tapi baru ter-render *setelah* dropdown KBLI ditutup. Bila popup tidak
+   ditutup, scrim-nya memblokir dropdown `Ruang Lingkup Kegiatan` dan klik gagal dengan
+   error "intercepts pointer events". Jangan hapus penanganan popup ini meskipun popup
+   tampak "tidak muncul" pada run cepat.
+4. **Step 3 hanya checkbox + pratinjau dokumen.** Judul heading `Pernyataan Mandiri`
+   bernama `Kesediaan Memenuhi Standar Usaha` (**typo "Kesediaan" adalah teks asli UI**,
+   bukan `Kesiaediaan`). Hanya ada **satu** checkbox dengan label
+   `Saya menyatakan pemberian ini dibuat dengan sebenar-benarnya...` dan tombol
+   `Proses` (disabled sampai checkbox dicentang). Tidak ada modal Pernyataan 7 poin.
+5. **Tombol `Proses` membuka pratinjau PDF** `SURAT PERNYATAAN KEGIATAN USAHA MIKRO
+   TERKAIT TATA RUANG` di `iframe[title="pdf preview"]` dengan tombol `Kembali` dan
+   `Proses`. Dua skenario diuji berurutan: (a) `Kembali` → form step 3 muncul lagi,
+   (b) `Proses` dari pratinjau → lanjut ke Detail Perizinan.
+6. **Detail Perizinan**: dokumen `Pernyataan Mandiri Skala Mikro (Utama)` berstatus
+   `Terbit Otomatis` dengan aksi `Unduh`. Baris dokumen **tidak** memuat nama lokasi —
+   nama lokasi tampil pada baris header tabel, jadi filter baris berdasarkan
+   `Pernyataan Mandiri Skala Mikro` + `Terbit Otomatis`, dan verifikasi lokasi terpisah.
+   Setelah `Unduh` → validasi judul PDF → `Kembali` → baris dokumen kembali terlihat.
+
+#### Ekstraksi teks PDF pratinjau (Identity-H / Type0)
+
+Dokumen dari server OSS memakai font `Type0` dengan `/Encoding /Identity-H`, sehingga
+isi stream konten **tidak** memakai literal `(...) Tj` melainkan CID hex `<0001> Tj`
+dengan pergantian font `/F7 12 Tf`. Helper `ekstrakTeksPdf` di `Darat_Mikro.spec.js`
+menangani ini dengan langkah:
+
+1. `rentangStreamTerlarang()` — kumpulkan rentang body `stream ... endstream`. Wajib,
+   karena byte biner di dalam stream sering memuat teks seperti `9 0 obj` sehingga
+   `indexOf` naif akan salah menemukan objek.
+2. `cariObjek()` — temukan `N 0 obj ... endobj` di luar rentang terlarang.
+3. `parseCMap()` — parse `/ToUnicode` (CMap tidak dikompresi) baik bentuk array
+   `bfrange` `<0001> <0010> [<0053> <0055> ...]` maupun bentuk rentang
+   `<0000> <0000> <0000>` menjadi peta CID → karakter.
+4. Telusuri stream `/Contents`, lacak `/Fn ... Tf`, lalu dekode setiap `<hex> Tj`
+   per 4 digit hex (satu string hex bisa memuat beberapa CID).
+
+Jangan memakai parser berbasis `(...) Tj` untuk dokumen OSS — hasilnya kosong.
+
+### Varian Satu Lini Produksi/Jasa (KBLI 15201 + 46413)
+
+`tests/Staging/Darat_SatuLini.spec.js` — sudah diverifikasi runtime (chromium, staging).
+Perbedaan dari KKPR Penilaian biasa:
+
+1. **`Jenis Kegiatan Usaha` diisi `Satu Lini Produksi/Jasa`** (bukan
+   `Kegiatan Usaha Utama`). Setelah `Tambah Bidang Usaha` diklik satu kali, tabel
+   `Daftar Bidang Usaha` berisi dua baris: `Kegiatan Usaha Utama` (KBLI `15201`) dan
+   `Satu Lini Produksi/Jasa` (KBLI `46413`), keduanya `Ruang Lingkup = Seluruh`.
+2. **Dropdown `Kegiatan Usaha Utama` sangat lambat** (data dari server) — beri timeout
+   hingga 180 detik dan pilih **opsi paling atas** (`15201 - Industri Alas Kaki untuk
+   Keperluan Sehari-hari`), jangan difilter berdasarkan teks KBLI.
+3. **Ada upload `Flowchart Produksi`** yang hanya muncul di scenario ini; setelah upload,
+   lakukan pratinjau `Lihat Dokumen` → `Kembali` (panel pratinjau bukan `v-overlay`, jadi
+   ditunggu lewat tombol `Kembali` yang hilang).
+4. **Tombol akhir langkah 2 adalah `Proses`**, bukan `Selanjutnya`.
+5. **Tidak ada modal "Pernyataan 7 poin"** — jangan tambahkan loop checkbox pernyataan.
+6. Hasil di Detail Perizinan: dua dokumen —
+   `Persetujuan KKPR Penilaian (Utama)` berstatus `Menunggu Verifikasi Persyarata…`
+   (terpotong elipsis; status awal `Belum melengkapi persyaratan` cepat berpindah), dan
+   `Pengecualian Berlokasi di Kawasan Industri (Utama)` status `Terbit` dengan aksi `Unduh`.
+
+### Varian Kolektif (KBLI 56101, lokasi `Automation_Darat_Kolektif`)
+
+`tests/Staging/Darat_Kolektif.spec.js` — lolos ±55 detik. Perbedaan dari skenario
+NonRDTR:
+
+1. **Lokasi ada di `DKI Jakarta`** → locator
+   `Darat - Automation_Darat_Kolektif, DKI Jakarta`.
+2. **Step 1 tidak punya radio apa pun.** Tidak ada pertanyaan Obvitnas, PSN, maupun
+   perizinan lama; cukup pilih lokasi lalu `Selanjutnya`.
+3. **Form hanya 3 langkah, dan langkah 3 adalah `Kelengkapan Persyaratan`** (bukan
+   Rencana Teknis Bangunan). Isinya: dropdown `Pilihan Jenis Dokumen`
+   (`Bukti Kepemilikan Outlet`), upload pada baris
+   `Dokumen Kepemilikan Gedung/Lokasi`, `Catatan`
+   (`textbox "Tambahkan catatan jika diperlukan"`), dan satu checkbox pernyataan
+   `Dengan ini saya menyatakan bahwa data dan informasi yang saya isi adalah benar…`.
+   Tombol akhirnya `Proses`.
+4. **Tidak ada pertanyaan penguasaan lahan** di langkah 2 — jangan tambahkan.
+5. Hasil di Detail Perizinan: alert
+   **`Kegiatan Usaha Tidak Memerlukan Persyaratan Dasar`** (izin tata ruang KKPR
+   tidak diperlukan) dan baris `Tanpa KKPR (Utama)` berstatus
+   `Proses ke Tahap Penerbitan`.
+6. Dropdown `Pilihan Jenis Dokumen` bisa **sudah** terisi default; `inputValue()`
+   gagal karena Vuetify merender `div role=combobox` (input aslinya
+   `input[role='combobox']`). Cek visibilitas teks opsi sebelum memilih.
+7. **Tidak ada modal Pernyataan 7 poin** setelah `Proses`; alur langsung pindah ke
+   Detail Perizinan. Jangan salin blok modal dari spec KKPR Penilaian.
+
+### Varian RDTR (KBLI 56101, lokasi `Automation_Darat_RDTR`)
+
+`tests/Staging/Darat_RDTR.spec.js` — lolos ±1,9 menit. Perbedaan dari skenario
+NonRDTR:
+
+1. **Provinsi lokasi = `DKI Jakarta`** (bukan `Jawa Barat` / `Kalimantan Timur`).
+2. **`Tambah Bidang Usaha` memunculkan dialog sukses `RDTR Diizinkan`** dengan
+   tombol **`OK`** — bukan `RDTR Tidak Tersedia` + `Mengerti`. Dialog ini memuat
+   teks `Luas lahan dimohon` dan `Luas lahan disetujui`, menutupi seluruh form
+   sampai ditutup, dan muncul setelah validasi RDTR server selesai (timeout 180 dtk).
+3. **Hasil di Detail Perizinan adalah `Konfirmasi KKPR (Utama)` berstatus `Terbit`**
+   (bukan baris antre verifikasi), dengan tombol `Unduh` yang membuka pratinjau
+   dokumen `KONFIRMASI KESESUAIAN KEGIATAN PEMANFAATAN RUANG`.
+4. Tidak ada pertanyaan penguasaan lahan; blok Rencana Teknis dan modal Pernyataan
+   7 poin hanya diunggah/centang bila tampil (`isVisible` guard).
+5. Helper popup `tutupDialogSekali` harus menerima `^OK$` juga — kalau tidak,
+   klik `Nama Usaha` diblokir `.header-popup-modal` / `.v-overlay__scrim`.
+6. `tutupRdtrDiizinkanDanValidasiLuas()` mem-parse `innerText` overlay dengan
+   regex `Luas lahan dimohon|disetujui\s*:?\s*([\d.]+(?:,\d+)?)`, mengubah format
+   Indonesia (`2.235,68` → `2235.68`), lalu `expect(disetujui).toBeLessThanOrEqual(dimohon)`.
+7. Pratinjau `Unduh` berupa `<iframe title="pdf preview" src="blob:…">` (viewer PDF
+   bawaan Chromium: tanpa DOM teks dan tanpa `<canvas>`). Frasa
+   `KONFIRMASI KESESUAIAN KEGIATAN PEMANFAATAN RUANG` diverifikasi dengan
+   `ambilTeksPratinjauPdf()`: `fetch(iframe.src)` → `arrayBuffer` → base64 →
+   `zlib.inflateSync` tiap `stream…endstream` → ambil `(...) Tj` dan `[...] TJ`.
+   Jangan pakai `matchAll` pada seluruh dump PDF (stack overflow); pakai
+   `indexOf` per stream.
 
 ---
 
@@ -56,7 +188,7 @@ test.setTimeout(300_000);
 ```
 
 `NAMA_USAHA_TEST` sengaja dibedakan per spec agar mudah dilacak di tabel permohonan, dan
-selalu diberi akhiran tanggal run (`_ddMMyyyy`) supaya unik per eksekusi:
+selalu diberi akhiran tanggal run (dipisah spasi, `ddMMyyyy`) supaya unik per eksekusi:
 
 ```js
 /** Akhiran nama usaha memakai tanggal run dengan format ddMMyyyy, contoh: 24112026. */
@@ -67,7 +199,7 @@ function tanggalDdmmyyyy() {
   return `${dd}${mm}${now.getFullYear()}`;
 }
 
-const NAMA_USAHA_TEST = `AutomationTest MBR_${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest MBR ${tanggalDdmmyyyy()}`;
 ```
 
 ---
@@ -77,8 +209,8 @@ const NAMA_USAHA_TEST = `AutomationTest MBR_${tanggalDdmmyyyy()}`;
 ```js
 const lokasiUsaha = page.getByRole("combobox", { name: "Pilih lokasi usaha" });
 await lokasiUsaha.click();
-// delay 200ms wajib: autocomplete memanggil server, jika terlalu cepat hasil kosong
-await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 200 });
+// delay 50ms: cukup agar autocomplete sempat memanggil server tanpa memperlambat run
+await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
 await page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first().click();
 
 // Tiga pertanyaan radio "Tidak"
@@ -329,6 +461,169 @@ call site yang popup-nya tidak muncul. Jangan turunkan di bawah 8000 — kalau
 staging sedang lambat, popup bisa terlewat dan error muncul di langkah
 berikutnya (dropdown ruang lingkup gagal dibuka), bukan di helper ini.
 
+### 4.5 Varian KEK: Kondisi Tertentu Pasal 27 + surat Administrator KEK
+
+`Darat_KEK.spec.js` memakai kerangka yang sama dengan Migas (KBLI `56101`,
+ruang lingkup `Restoran`), tetapi beda lokasi dan dokumen unggahannya:
+
+| Aspek | Nilai |
+| --- | --- |
+| Lokasi | `Automation_Darat_KEK` — **Kepulauan Riau** (Kota Batam), bukan Jawa Barat |
+| Ruang lingkup | `Restoran` |
+| Dokumen upload langkah 2 | `Surat keterangan/rekomendasi atau perjanjian/kontrak kerja sama …` |
+| Dokumen hasil | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
+
+Tidak ada radio/checkbox pemicu: blok kondisi tertentu muncul otomatis setelah
+`Nama Usaha` diisi.
+
+```js
+await expect(
+  page.getByText("Anda termasuk Kondisi Tertentu Pasal 27 - Lokasi kegiatan terletak di", { exact: false }).first()
+).toBeVisible({ timeout: 60000 });
+
+const labelDokumenKek = page
+  .getByText("Surat keterangan/rekomendasi atau perjanjian/kontrak kerja sama", { exact: false })
+  .first();
+const grupDokumenKek = labelDokumenKek.locator("xpath=ancestor::*[.//button[normalize-space()='Pilih Dokumen']][1]");
+await unggahDanLihatDokumen(page, grupDokumenKek.getByRole("button", { name: "Pilih Dokumen" }));
+await tungguUploadSelesai(page);
+```
+
+Export provinsi dipisah ke konstanta `PROVINSI_LOKASI_TEST` karena teks opsi
+autocomplete `Darat - <lokasi>, <provinsi>` berbeda per skenario. Durasi normal:
+±47 detik per run chromium.
+
+### 4.6 Varian KI: Kondisi Tertentu Pasal 27 (lokasi Kawasan Industri)
+
+`Darat_KI.spec.js` hampir identik dengan KEK; **hanya lokasi dan KBLI** yang
+membedakan proses bisnisnya.
+
+| Aspek | Nilai |
+| --- | --- |
+| Lokasi | `Automation_Darat_KI` — Kepulauan Riau (Kota Batam) |
+| KBLI | `10723` — Industri Sirop, **tanpa** popup `PENYESUAIAN KBLI` |
+| Ruang lingkup | `Seluruh` |
+| Dokumen upload langkah 2 | `Surat keterangan/rekomendasi atau perjanjian/kontrak kerja sama …` (teks sama seperti KEK) |
+| Dokumen hasil | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
+
+Blok kondisi tertentu tetap muncul otomatis setelah `Nama Usaha` diisi, jadi
+tidak ada radio/checkbox pemicu. `tutupPopupJikaMuncul` untuk mapping KBLI tetap
+dipanggil dengan timeout 60 detik karena popup bisa datang terlambat.
+Durasi ±50 detik per run chromium.
+
+### 4.7 Varian KPBPB: radio "Apakah Lokasi Usaha Berada di dalam KPBPB?"
+
+`Darat_KPBPB_Sebagian.spec.js` memakai kerangka PKKPR penilaian biasa (ada blok
+Penguasaan Lahan dan modal Pernyataan 7 poin). Pembeda utamanya: setelah
+`Nama Usaha` diisi muncul radio baru yang **hanya ada pada lokasi KPBPB**.
+
+| Aspek | Nilai |
+| --- | --- |
+| Lokasi | `Automation_Darat_KPBPB_Sebagian` — Kepulauan Riau (Kota Batam) |
+| KBLI | `56101`, ruang lingkup `Restoran` (sama seperti KEK) |
+| Radio khusus | `Apakah Lokasi Usaha Berada di dalam KPBPB?` → **Ya** |
+| Tanpa upload dokumen khusus di langkah 2 | — |
+| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+
+```js
+const pertanyaanKpbpb = page.getByText("Apakah Lokasi Usaha Berada di dalam KPBPB?", { exact: false }).first();
+await expect(pertanyaanKpbpb).toBeVisible({ timeout: 60000 });
+const grupKpbpb = pertanyaanKpbpb.locator("xpath=ancestor::*[.//input[@type='radio']][1]");
+const radioYaKpbpb = grupKpbpb.getByRole("radio", { name: "Ya", exact: true });
+await grupKpbpb.getByText("Ya", { exact: true }).first().click();
+await expect(radioYaKpbpb).toBeChecked({ timeout: 60000 });
+```
+
+Radio ini muncul tepat **di atas** pertanyaan `Apakah Anda sudah menguasai lahan`,
+sehingga dua grup radio berurutan dan tidak boleh dipilih dengan index global
+`getByText("Ya").nth(n)` — pakai scoping ancestor seperti di atas. Pertanyaan
+lahan tetap dijawab `Tidak` (jalur Penilaian). Status hasil memakai teks
+`Menunggu Verifikasi Persyarata…` (dipotong ellipsis), bukan
+`Menunggu verifikasi kondisi` milik KEK/KI. Durasi ±2 menit per run chromium.
+
+### 4.8 Varian KPBPB Seluruh: **tanpa** radio KPBPB
+
+`Darat_KPBPB_Seluruh.spec.js` memakai kerangka yang sama persis, tetapi
+**radio `Apakah Lokasi Usaha Berada di dalam KPBPB?` tidak pernah dirender**.
+Ini sudah diverifikasi empiris: polling 90 detik setelah `Nama Usaha` diisi dan
+setelah memilih lahan `Ya` (beserta sub-pertanyaan Milik Sendiri / Sewa /
+Pinjam Pakai dan Pasal 27) tidak pernah memunculkan radio tersebut. Hashtag
+`KPBPB` yang terlihat di `document.body.innerText` hanya berasal dari teks
+alamat lokasi `Automation_Darat_KPBPB_Seluruh`.
+
+| Aspek | Nilai |
+| --- | --- |
+| Lokasi | `Automation_Darat_KPBPB_Seluruh` — Kepulauan Riau |
+| KBLI | `56101`, ruang lingkup `Restoran` |
+| Pertanyaan PSN | **ada** → dijawab `Tidak` |
+| Radio KPBPB | **tidak ada** |
+| Radio Penguasaan Lahan | ada → dijawab `Tidak` |
+| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+
+Karena itu spec **tidak** memakai helper jawab-KPBPB sama sekali — tidak ada
+`jawabKpbpbJikaMuncul`, karena menunggu radio yang tidak ada hanya membuang
+waktu tunggu (20 detik) tanpa pernah menjawab apa pun. Blok KPBPB cukup
+dihilangkan; setelah `Nama Usaha` diisi langsung berlanjut ke Penguasaan Lahan.
+
+**Koreksi penting (2 Des 2026):** klaim lama bahwa step 1 skenario Seluruh
+berisi "4 radio" dan **tanpa** pertanyaan PSN adalah **salah**. Step 1 hanya
+berisi **3 pertanyaan radio**, dan PSN termasuk di antaranya — sesuai tangkapan
+layar:
+
+1. `Apakah lokasi usaha berada di wilayah Objek Vital Nasional (Obvitnas)?`
+2. `Apakah lokasi usaha berada di wilayah Proyek Strategis Nasional (PSN)?`
+3. `Apakah sudah memiliki perizinan berusaha yang Berlaku Efektif sebelum
+   implementasi Undang-Undang Nomor 11 Tahun 2020 tentang Cipta Kerja?`
+
+Pertanyaan PSN memang **baru dirender setelah data wilayah selesai dimuat**,
+jadi ia tidak muncul pada probe yang hanya memeriksa sesaat setelah lokasi
+dipilih. Karena itu `jawabJikaMuncul(page, "Proyek Strategis Nasional (PSN)",
+"Tidak")` di spec **wajib dipertahankan** — bukan jaring aman yang bisa
+dihapus. Pelajaran umumnya: jangan menyimpulkan "tidak ada" dari satu kali cek;
+field yang bergantung pada muatan async harus di-poll atau ditunggu eksplisit.
+
+### 4.9 Popup terlambat: penyebab utama flaky di varian KPBPB
+
+Dua dialog bisa muncul **jauh setelah** aksi pemicunya dan scrim-nya
+(`.v-overlay__scrim`, `.header-popup-modal`) memblokir seluruh pointer event:
+
+1. `PENYESUAIAN KBLI 2020 KE KBLI 2025` (tombol `Mengerti`) — terukur muncul
+   **±6,8 detik setelah** `teksKbli2025` terlihat. Selama terbuka, dropdown
+   ruang lingkup menghasilkan **0 item** di `.v-overlay--active`.
+2. `RDTR Tidak Tersedia` (tombol `Mengerti`) — muncul **±3,1 detik setelah**
+   `Tambah Bidang Usaha`, menutupi input Nama Usaha.
+
+**Pelajaran kunci:** cek-sekali (`isVisible()`) selalu meleset karena dialog
+datang belakangan. Yang benar adalah `waitFor({state:"visible"})` eksplisit
+dengan timeout, lalu klik. Sebelumnya pola cek-sekali + polling 500 ms membuat
+dropdown ruang lingkup berputar sampai timeout skrim (~25 detik).
+
+Helper final di spec:
+
+- `tutupPenyesuaianKbli(page, timeout = 20000)` — `waitFor` teks dialog, klik
+  `Mengerti` di `.v-overlay--active`, lalu `toBeHidden`.
+- `tungguDanTutupRdtr(page, timeout = 15000)` — pola sama untuk `RDTR Tidak
+  Tersedia`.
+- `tutupDialogSekali(page)` — cek sekali tanpa polling, untuk sisa dialog lain.
+- `aksiTahanDialog(page, aksi)` — bungkus satu aksi (klik/isi) dengan penutupan
+  dialog; menggantikan `klikTahanDialog`.
+- `pilihOpsiDropdown(page, ambilCombobox, teksOpsi)` — **jangan** memakai
+  retry-klik biasa untuk combobox Vuetify: klik pada combobox bersifat *toggle*,
+  jadi retry akan menutup kembali dropdown yang sudah terbuka. Helper ini
+  memakai `opsi.waitFor({state:"visible", timeout:5000})` dan hanya meng-klik
+  combobox ketika opsi belum terlihat.
+
+Catatan: cari tombol dialog di dalam `.v-overlay--active` (bukan `page`
+global) karena tombol dari overlay lama tertinggal di DOM dan tidak bisa
+diklik.
+
+**Anggaran waktu terukur** (`Darat_KPBPB_Seluruh.spec.js`, setelah perbaikan):
+popup KBLI 6,8 s + dropdown ruang lingkup 5,3 s + popup RDTR 3,1 s; `Nama Usaha`
+hanya ±35 ms. Total run ±2,6 menit dengan `test.setTimeout(300_000)`. Sisa
+waktu hampir seluruhnya latensi backend, bukan helper kita — menaikkan timeout
+test ke `420_000` tidak lagi diperlukan.
+
+
 ---
 
 ## 5. Blok [C] Penguasaan Lahan (khas PKKPR Tanpa Penilaian)
@@ -573,6 +868,51 @@ test (300s) — terlihat seperti "load lama". Kehadiran nama file di form
 
 ---
 
+## 6A. Varian IKN (KBLI 56101, lokasi `Automation_Darat_IKN`)
+
+`tests/Staging/Darat_IKN.spec.js` — lolos ±2,2 menit. Perbedaan dari skenario
+darat lain:
+
+1. **Lokasi ada di Kalimantan Timur**, bukan Jawa Barat. Locator wajib
+   `Darat - Automation_Darat_IKN, Kalimantan Timur` (spec lain memakai
+   `, Jawa Barat`).
+2. **Tidak ada pilihan KBLI 2020/2025 terpisah.** Setelah memilih
+   `56101 - Restoran`, field KBLI 2025 langsung terisi
+   `56101 - Aktivitas Penyediaan Makanan di Bangunan Tetap`. Popup
+   `PENYESUAIAN KBLI 2020 KE KBLI 2025` tetap bisa muncul **terlambat** (sampai
+   ±60 detik); kalau tidak ditutup, dropdown ruang lingkup berisi 0 opsi.
+3. **Dropdown `Jenis Kegiatan Usaha` bisa kosong** (`No data available`) saat
+   pertama dibuka karena daftar diambil dari server. Spec memakai retry
+   (buka → tunggu opsi `.v-overlay--active` → `Escape`) sampai 15 percobaan.
+4. **`Tambah Bidang Usaha` memicu validasi RDTR puluhan detik** (teks inline
+   `Dalam Proses Validasi RDTR. Mohon Menunggu.`). Penanda selesai yang andal:
+   baris `Aktivitas Penyediaan Makanan di Bangunan Tetap` muncul di tabel
+   `Daftar Bidang Usaha` (timeout 180 detik). Jangan andalkan hitungan teks
+   inline.
+5. **Blok khusus IKN** muncul di bawah daftar bidang usaha:
+   alert `Wilayah yang dipilih terletak di IKN` + label
+   `Dokumen pendukung berada di lokasi wilayah IKN` dengan tombol
+   `Pilih Dokumen` (`input[name='oss-upload']`, accept `.pdf`). Upload di sini
+   **wajib**, kalau tidak `Selanjutnya` tidak maju.
+6. Dialog validasi berupa `Area di luar batas Delineasi RDTR` + `Mengerti`
+   (bukan `RDTR Tidak Tersedia`).
+7. **`Selanjutnya` di langkah 2 memanggil `prosesProyek` ±35 detik** tanpa
+   dialog apa pun, hanya spinner + alert IKN. Assert step 3 lewat heading
+   `Rencana Teknis Bangunan/Rencana Induk Kawasan` dengan timeout 180 detik;
+   jangan pakai gap-expect pendek.
+8. **Step 3 cukup radio default `Tidak`** untuk
+   `Apakah Membutuhkan Bangunan Baru Pada Kegiatan Usaha ini ?` (tidak ada
+   `Status Bangunan` / field Rencana Jumlah Bangunan), sama seperti varian WIUP.
+   Upload Rencana Teknis lewat `Pilih Dokumen`, `tungguUploadSelesai`, lalu
+   `Proses`.
+9. Hasil: satu baris `Persetujuan KKPR Kondisi Tertentu (Utama)` dengan status
+   `Menunggu verifikasi persyarata…` dan tombol aksi `Menunggu Verifikasi`
+   (bukan `Menunggu verifikasi kondisi` seperti MBR/Migas).
+
+Total durasi lebih panjang dari spec lain: `test.setTimeout(600_000)`.
+
+---
+
 ## 7. Blok [E] Pernyataan & Proses
 
 Ada dua varian UI yang sudah terverifikasi:
@@ -615,11 +955,17 @@ Teks kolom status terpotong ellipsis di tabel, jadi **jangan** assert teks penuh
 | KKPR Penilaian | `Persetujuan KKPR Penilaian (` + `Menunggu Verifikasi Persyarata…` |
 | MBR | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
 | Migas | `Persetujuan KKPR Kondisi Tertentu` + `Menunggu verifikasi kondisi` |
+| KEK | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
+| KI | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
+| KPBPB Sebagian | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+| KPBPB Seluruh | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
 | PenguasaanLahan Milik Sendiri | `Persetujuan KKPR Kondisi` + `Menunggu verifikasi kondisi` |
 | SKPBKI | dua dokumen: `Persetujuan KKPR Penilaian (Utama)` + `Belum melengkapi persyaratan`, dan `Pengecualian Berlokasi di Kawasan Industri (Utama)` + `Menunggu Verifikasi K/L` |
 | WIUP 05101 | `Tanpa KKPR (Utama)` + `Terbit Otomatis` (satu baris, keduanya difilter sekaligus) |
 | WIUP 06202 | `Tanpa KKPR (Utama)` + `Terbit Otomatis` (sama seperti 05101) |
 | UUCK | tidak ada dokumen: `Detail Perizinan` tampil, tab `Persyaratan Dasar` ber-`aria-selected=true`, lalu per bagian (`Tata Ruang`, `Lingkungan`) heading terlihat + tabel `Status Pengiriman` hanya berisi `Data tidak ditemukan` dengan jumlah `row` = 2 (header + empty state) |
+| IKN | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi persyarata…` (bukan `kondisi`) |
+| Kolektif | alert `Kegiatan Usaha Tidak Memerlukan Persyaratan Dasar` + `Tanpa KKPR (Utama)` + `Proses ke Tahap Penerbitan` |
 
 Gunakan `toContainText` dengan prefiks stabil, atau sertakan karakter `…`
 apa adanya bila memakai `getByText`.
