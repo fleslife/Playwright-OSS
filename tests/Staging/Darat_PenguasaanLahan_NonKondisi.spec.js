@@ -197,5 +197,5 @@ test("Positive Case: PenguasaanLahan (Non-Kondisi", async ({ page }) => {
 
   // ===== Verifikasi Positif: Permohonan berhasil dibuat =====
   await expect(page.getByText("Persetujuan KKPR Penilaian (")).toBeVisible({ timeout: 60000 });
-  await expect(page.getByText("Menunggu Verifikasi Persyarataâ€¦")).toBeVisible({ timeout: 60000 });
+  await expect(page.getByText("Menunggu Verifikasi Persyarata…")).toBeVisible({ timeout: 60000 });
 });

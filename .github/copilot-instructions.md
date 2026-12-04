@@ -81,3 +81,11 @@ Load these before starting related work:
   KBLI 15201 + ruang lingkup "Seluruh", the scale radio that refuses `check()` (click its label),
   the `> 10M` spacing, the outside-industrial-estate verification checkbox, and the two issued
   documents (`Belum melengkapi persyaratan` + `Menunggu Verifikasi K/L`).
+- **UI baru `beranda-stg` / Perpanjangan KKPR** - [docs/SKILL_Beranda_UI_Perpanjangan.md](../docs/SKILL_Beranda_UI_Perpanjangan.md)
+  Rute `/detail-usaha` → `/perpanjangan-kkpr` (Nuxt, tidak bisa dicapai lewat header `perizinan-stg`),
+  precondition `flag_perpanjangan`/`t_permohonan_izin_perpanjangan`, the `> 30%` gate on `Kirim`, the
+  mandatory ZIP polygon, the `Terdapat Perbedaan Data Luas Lahan` dialog that can dead-lock the form,
+  and `Masa Berlaku KKPR` +2 tahun as the visual proof.
+- **Verifikasi UI di browser** - [docs/SKILL_Live_Browser_Verification.md](../docs/SKILL_Live_Browser_Verification.md)
+  Which mode to use (headless `browser_exec` vs headful chrome-devtools vs Playwright `--headed`),
+  how to prove headful, SPA timing traps, screenshot paths, and the storageState login route.

@@ -523,7 +523,7 @@ Penguasaan Lahan dan modal Pernyataan 7 poin). Pembeda utamanya: setelah
 | KBLI | `56101`, ruang lingkup `Restoran` (sama seperti KEK) |
 | Radio khusus | `Apakah Lokasi Usaha Berada di dalam KPBPB?` → **Ya** |
 | Tanpa upload dokumen khusus di langkah 2 | — |
-| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` (Kapitalisasi beda antar-lokasi — lihat §4.8) |
 
 ```js
 const pertanyaanKpbpb = page.getByText("Apakah Lokasi Usaha Berada di dalam KPBPB?", { exact: false }).first();
@@ -558,7 +558,7 @@ alamat lokasi `Automation_Darat_KPBPB_Seluruh`.
 | Pertanyaan PSN | **ada** → dijawab `Tidak` |
 | Radio KPBPB | **tidak ada** |
 | Radio Penguasaan Lahan | ada → dijawab `Tidak` |
-| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+| Dokumen hasil | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu verifikasi persyarata…` |
 
 Karena itu spec **tidak** memakai helper jawab-KPBPB sama sekali — tidak ada
 `jawabKpbpbJikaMuncul`, karena menunggu radio yang tidak ada hanya membuang
@@ -581,6 +581,18 @@ dipilih. Karena itu `jawabJikaMuncul(page, "Proyek Strategis Nasional (PSN)",
 "Tidak")` di spec **wajib dipertahankan** — bukan jaring aman yang bisa
 dihapus. Pelajaran umumnya: jangan menyimpulkan "tidak ada" dari satu kali cek;
 field yang bergantung pada muatan async harus di-poll atau ditunggu eksplisit.
+
+**Kapitalisasi status tidak konsisten (4 Des 2026).** Lokasi `Seluruh`
+menghasilkan `Menunggu verifikasi persyarata…` dengan **v kecil**, sedangkan
+`Sebagian` menghasilkan `Menunggu Verifikasi Persyarata…` dengan **V besar**.
+Karena `toContainText` bersifat case-sensitive, asersi yang ditulis persis
+seperti teks Sebagian akan gagal di Seluruh dengan pesan yang menyesatkan
+(terlihat seperti status belum berubah padahal hanya beda huruf). Pakai regex
+case-insensitive:
+
+```js
+await expect(barisDokumen).toContainText(/Menunggu verifikasi persyarata/i, { timeout: 60000 });
+```
 
 ### 4.9 Popup terlambat: penyebab utama flaky di varian KPBPB
 
@@ -958,7 +970,7 @@ Teks kolom status terpotong ellipsis di tabel, jadi **jangan** assert teks penuh
 | KEK | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
 | KI | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
 | KPBPB Sebagian | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
-| KPBPB Seluruh | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
+| KPBPB Seluruh | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu verifikasi persyarata…` |
 | PenguasaanLahan Milik Sendiri | `Persetujuan KKPR Kondisi` + `Menunggu verifikasi kondisi` |
 | SKPBKI | dua dokumen: `Persetujuan KKPR Penilaian (Utama)` + `Belum melengkapi persyaratan`, dan `Pengecualian Berlokasi di Kawasan Industri (Utama)` + `Menunggu Verifikasi K/L` |
 | WIUP 05101 | `Tanpa KKPR (Utama)` + `Terbit Otomatis` (satu baris, keduanya difilter sekaligus) |
@@ -1001,3 +1013,12 @@ apa adanya bila memakai `getByText`.
 12. State tanggal yang sudah terisi jangan diverifikasi dengan
     `not.toHaveValue("")` (lolos walau nilainya salah). Pakai pola
     `toHaveValue(/^01\/\d{2}\/\d{4}$/)`.
+13. Autocomplete "Pilih lokasi usaha" bisa tetap menampilkan daftar lama
+    (Jawa Timur/Kalimantan, dsb.) walau input sudah terisi hasil ketikan —
+    `pressSequentially` selesai sebelum response server kembali. Bungkus
+    pemilihan lokasi dalam retry: `fill("")` → ketik ulang → tunggu opsi
+    `Darat - <nama>, <provinsi>` (timeout pendek, mis. 20s) → klik.
+14. `Proses` bisa sudah `enabled` padahal unggahan Rencana Teknis belum selesai;
+    tunggu `.v-progress-linear--active` hilang lalu klik. Setelah itu assert
+    hasil di level **row tabel** (`getByRole("row").filter({ hasText })`),
+    bukan `getByText` global, karena judul dokumen juga muncul di tempat lain.

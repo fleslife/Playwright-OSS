@@ -26,6 +26,29 @@ async function isiRentangTanggal(page, indexAwal, indexAkhir) {
   await page.locator(XPATH_TANGGAL_AKHIR).click();
 }
 
+/**
+ * Pilih lokasi usaha. Autocomplete staging kadang masih menampilkan daftar lama
+ * walau input sudah terisi, jadi pengetikan diulang sampai opsi hasil filter muncul.
+ */
+async function pilihLokasiUsaha(page, namaLokasi) {
+  const combobox = page.getByRole("combobox", { name: "Pilih lokasi usaha" });
+  await expect(combobox).toBeVisible({ timeout: 60000 });
+  const opsiLokasi = page.getByText(`Darat - ${namaLokasi}, Jawa Barat`, { exact: false }).first();
+
+  for (let percobaan = 1; percobaan <= 3; percobaan++) {
+    await combobox.click();
+    await combobox.fill("");
+    await combobox.pressSequentially(namaLokasi, { delay: 50 });
+    try {
+      await expect(opsiLokasi).toBeVisible({ timeout: 20000 });
+      await opsiLokasi.click();
+      return;
+    } catch (error) {
+      if (percobaan === 3) throw error;
+    }
+  }
+}
+
 /** Unggah dokumen, buka pratinjau, lalu kembali ke form. */
 async function unggahDanLihatDokumen(page) {
   await page.getByLabel("Pilih Dokumen").setInputFiles(FILE_DOKUMEN);
@@ -50,16 +73,8 @@ test("Positive Case: PenguasaanLahan (MilikSendiri)", async ({ page }) => {
   await page.getByRole("button", { name: "Tambah Kegiatan Usaha" }).click();
 
   // ===== Form Data Lokasi Usaha =====
-  const lokasiUsaha = page.getByRole("combobox", { name: "Pilih lokasi usaha" });
-  await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
-  await lokasiUsaha.click();
-  // Ketik lambat agar autocomplete sempat memuat hasil dari server
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
-
   // Jika muncul beberapa data sama/serupa, pilih yang pertama/paling atas.
-  const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
-  await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
-  await opsiLokasiPertama.click();
+  await pilihLokasiUsaha(page, NAMA_LOKASI_TEST);
 
   // Jawab "Tidak" untuk Obvitnas, PSN, dan perizinan lama.
   const radioTidakList = page.getByRole("radio", { name: "Tidak" });
@@ -167,11 +182,16 @@ test("Positive Case: PenguasaanLahan (MilikSendiri)", async ({ page }) => {
   await page.locator("//input[@placeholder='Rencana Jumlah Lantai Bangunan']").fill("2");
   await page.locator("//input[@placeholder='Rencana Luas Lantai Bangunan']").fill("100");
 
+  // Tombol Proses bisa aktif sebelum unggahan selesai diproses server.
+  await expect(page.locator(".v-progress-linear--active")).toHaveCount(0, { timeout: 120000 });
+  await expect(page.locator(".v-input--error")).toHaveCount(0, { timeout: 60000 });
+
   const tombolProses = page.getByRole("button", { name: "Proses", exact: true });
   await expect(tombolProses).toBeEnabled({ timeout: 60000 });
   await tombolProses.click();
 
   // ===== Verifikasi Positif: Permohonan berhasil dibuat =====
-  await expect(page.getByText("Persetujuan KKPR Kondisi")).toBeVisible({ timeout: 60000 });
-  await expect(page.getByText("Menunggu verifikasi kondisi")).toBeVisible({ timeout: 60000 });
+  const barisDokumen = page.getByRole("row").filter({ hasText: "Persetujuan KKPR Kondisi" }).first();
+  await expect(barisDokumen).toBeVisible({ timeout: 120000 });
+  await expect(barisDokumen).toContainText("Menunggu verifikasi kondisi", { timeout: 60000 });
 });

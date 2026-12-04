@@ -309,7 +309,8 @@ test("Positive Case: KPBPB Batam (Seluruh)", async ({ page }) => {
   // Lokasi yang seluruhnya berada di KPBPB tetap dinilai sebagai KKPR Penilaian.
   const barisDokumen = page.getByRole("row").filter({ hasText: "Persetujuan KKPR Penilaian (Utama)" }).first();
   await expect(barisDokumen).toBeVisible({ timeout: 120000 });
-  // Status di kolom tabel dipotong elipsis ("Menunggu Verifikasi Persyarata...")
-  await expect(barisDokumen).toContainText("Menunggu Verifikasi Persyarata", { timeout: 60000 });
+  // Status di kolom tabel dipotong elipsis ("Menunggu verifikasi persyarata…").
+  // Kapitalisasinya tidak konsisten antar-lokasi, jadi dicocokkan tanpa case.
+  await expect(barisDokumen).toContainText(/Menunggu verifikasi persyarata/i, { timeout: 60000 });
   await expect(barisDokumen.getByRole("button", { name: "Menunggu Verifikasi" })).toBeVisible({ timeout: 60000 });
 });
