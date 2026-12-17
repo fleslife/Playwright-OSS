@@ -104,7 +104,7 @@ test("Positive Case: WIUP (05101)", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server; mengetik terlalu cepat membuat hasil kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 100 });
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });
   await opsiLokasiPertama.click();

@@ -10,7 +10,7 @@ function tanggalDdmmyyyy() {
 }
 
 const NAMA_LOKASI_TEST = "Automation_Darat_NonRDTR";
-const NAMA_USAHA_TEST = `AutomationTest PenguasaanLahan ${tanggalDdmmyyyy()}`;
+const NAMA_USAHA_TEST = `AutomationTest PenguasaanLahan (MilikSendiri) ${tanggalDdmmyyyy()}`;
 const FILE_DOKUMEN = "./tests/uploadFile/SampleDocument.pdf";
 
 // Tanggal awal bulan (01) dan tanggal akhir bulan (28-31) pada date picker.
@@ -33,7 +33,7 @@ async function unggahDanLihatDokumen(page) {
   await page.getByRole("button", { name: "Kembali" }).click({ timeout: 120000 });
 }
 
-test("Positive Case: PKKPR Tanpa Penilaian - Penguasaan Lahan", async ({ page }) => {
+test("Positive Case: PenguasaanLahan (MilikSendiri)", async ({ page }) => {
   test.setTimeout(300_000);
 
   await login(page, { zoomOut: true });
@@ -54,7 +54,7 @@ test("Positive Case: PKKPR Tanpa Penilaian - Penguasaan Lahan", async ({ page })
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Ketik lambat agar autocomplete sempat memuat hasil dari server
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 100 });
 
   const opsiLokasi = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`);
   await expect(opsiLokasi).toBeVisible({ timeout: 60000 });

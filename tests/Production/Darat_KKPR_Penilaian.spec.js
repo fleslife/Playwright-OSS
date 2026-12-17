@@ -34,7 +34,7 @@ test("Positive Case: KKPR Penilaian", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Ketik lambat agar autocomplete sempat memuat hasil dari server
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 100 });
 
   const opsiLokasi = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Jawa Barat`);
   await expect(opsiLokasi).toBeVisible({ timeout: 60000 });

@@ -6,8 +6,12 @@
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
+    "test:firefox": "playwright test --project=firefox",
+    "test:firefox:all": "playwright test tests/Staging tests/Production --project=firefox",
     "test:report": "playwright show-report",
     "test:open-report": "start playwright-report/index.html",
+    "report:exec": "node scripts/executive-summary-report.mjs",
+    "report:exec:open": "start reports/executive-summary.html",
     "test:kkpr": "node scripts/run-full-kkpr.mjs",
     "ingest:suitest": "node scripts/suitest-ingest.mjs",
     "export:uat": "node scripts/export-uat.mjs",

@@ -76,7 +76,7 @@ test("Positive Case: IKN", async ({ page }) => {
   await expect(lokasiUsaha).toBeVisible({ timeout: 60000 });
   await lokasiUsaha.click();
   // Autocomplete memanggil server, delay diperlukan agar hasil tidak kosong.
-  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 50 });
+  await lokasiUsaha.pressSequentially(NAMA_LOKASI_TEST, { delay: 100 });
   // Lokasi IKN ada di Kalimantan Timur, bukan Jawa Barat seperti skenario darat lainnya.
   const opsiLokasiPertama = page.getByText(`Darat - ${NAMA_LOKASI_TEST}, Kalimantan Timur`, { exact: false }).first();
   await expect(opsiLokasiPertama).toBeVisible({ timeout: 60000 });

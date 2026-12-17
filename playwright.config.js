@@ -47,17 +47,29 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      // Spec API-only (tanpa browser) tidak perlu dijalankan 3x — dipisah ke project "api"
+      testIgnore: /_API\.spec\.js$/,
       use: { ...devices["Desktop Chrome"] },
     },
 
     {
       name: "firefox",
+      testIgnore: /_API\.spec\.js$/,
       use: { ...devices["Desktop Firefox"] },
     },
 
     {
       name: "webkit",
+      testIgnore: /_API\.spec\.js$/,
       use: { ...devices["Desktop Safari"] },
+    },
+
+    {
+      // Semua spec API-only (Staging_API + Production *_API.spec.js): tanpa browser,
+      // jadi menjalankan `--project=api` hanya membuat 1 set data (bukan 3x).
+      name: "api",
+      testMatch: /_API\.spec\.js$/,
+      use: {},
     },
 
     /* Test against mobile viewports. */

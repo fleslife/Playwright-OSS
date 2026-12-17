@@ -11,7 +11,7 @@ const APP_URL_REGEX = /(?:ui-)?perizinan(?:-stg)?\.oss\.go\.id/i;
  * Login ke OSS dan memastikan sudah sampai di dashboard.
  *
  * @param {import('@playwright/test').Page} page
- * @param {{ environment?: 'production' | 'staging', username?: string, password?: string, baseURL?: string, zoomOut?: boolean }} [opts]
+ * @param {{ environment?: 'production' | 'staging', username?: string, password?: string, baseURL?: string, zoomOut?: boolean | number }} [opts] zoomOut: true = 80%, atau angka skala (mis. 0.6 = 60%)
  */
 export async function login(page, opts = {}) {
   const environment = opts.environment ?? 'production';
@@ -22,6 +22,8 @@ export async function login(page, opts = {}) {
     ?? process.env[isStaging ? 'STAGING_LOGIN_URL' : 'LOGIN_URL']
     ?? (isStaging ? STAGING_LOGIN_URL : LOGIN_URL);
   const zoomOut = opts.zoomOut ?? false;
+  // zoomOut angka dipakai langsung sebagai skala (mis. 0.6 = 60%), true = default 80%.
+  const zoomScale = typeof zoomOut === 'number' ? zoomOut : ZOOM_OUT_SCALE;
 
   if (!username || !password) {
     const prefix = isStaging ? 'STAGING_LOGIN' : 'LOGIN';
@@ -30,7 +32,7 @@ export async function login(page, opts = {}) {
 
   // Zoom-out sebelum navigasi agar konten tampil lebih banyak sejak awal
   if (zoomOut) {
-    await applyPageZoom(page, ZOOM_OUT_SCALE);
+    await applyPageZoom(page, zoomScale);
   }
 
   await page.goto(baseURL);

@@ -12,16 +12,16 @@ bagian 1 (perintah `node .\node_modules\@playwright\test\cli.js ...`, bukan `npx
 
 | Spec | Environment | KBLI | Status |
 | --- | --- | --- | --- |
-| `tests/Staging/Darat_KKPR_Penilaian.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_KKPR_Penilaian.spec.js` | staging | `56101` | Lolos (terbit via API + verifikasi UI) |
 | `tests/Staging/Darat_MBR.spec.js` | staging | `68111v2025` | Lolos |
 | `tests/Staging/Darat_Migas.spec.js` | staging | `06100` | Lolos |
 | `tests/Staging/Darat_SKPBKI.spec.js` | staging | `15201` | Lolos |
 | `tests/Staging/Darat_WIUP_05101.spec.js` | staging | `05101` | Lolos |
 | `tests/Staging/Darat_WIUP_06202.spec.js` | staging | `06202` | Lolos |
 | `tests/Staging/Darat_PenguasaanLahan_MilikSendiri.spec.js` | staging | `56101` | Lolos |
-| `tests/Staging/Darat_PenguasaanLahan_NonKondisi.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_PenguasaanLahan_NonKondisi.spec.js` | staging | `56101` | Lolos (terbit via API + verifikasi UI) |
 | `tests/Staging/Darat_UUCK.spec.js` | staging | `56101` | Lolos |
-| `tests/Staging/Darat_KEK.spec.js` | staging | `56101` | Lolos |
+| `tests/Staging/Darat_KEK.spec.js` | staging | `10723` | Lolos |
 | `tests/Staging/Darat_IKN.spec.js` | staging | `56101` | Lolos |
 | `tests/Staging/Darat_KI.spec.js` | staging | `10723` | Lolos |
 | `tests/Staging/Darat_KPBPB_Sebagian.spec.js` | staging | `56101` | Lolos |
@@ -463,13 +463,14 @@ berikutnya (dropdown ruang lingkup gagal dibuka), bukan di helper ini.
 
 ### 4.5 Varian KEK: Kondisi Tertentu Pasal 27 + surat Administrator KEK
 
-`Darat_KEK.spec.js` memakai kerangka yang sama dengan Migas (KBLI `56101`,
-ruang lingkup `Restoran`), tetapi beda lokasi dan dokumen unggahannya:
+`Darat_KEK.spec.js` memakai kerangka yang sama dengan Migas (Kondisi Tertentu
+Pasal 27), tetapi beda KBLI, lokasi, dan dokumen unggahannya:
 
 | Aspek | Nilai |
 | --- | --- |
 | Lokasi | `Automation_Darat_KEK` — **Kepulauan Riau** (Kota Batam), bukan Jawa Barat |
-| Ruang lingkup | `Restoran` |
+| KBLI | `10723` → KBLI 2025 `10723 - Industri Sirop` |
+| Ruang lingkup | `Seluruh` |
 | Dokumen upload langkah 2 | `Surat keterangan/rekomendasi atau perjanjian/kontrak kerja sama …` |
 | Dokumen hasil | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
 
@@ -489,9 +490,21 @@ await unggahDanLihatDokumen(page, grupDokumenKek.getByRole("button", { name: "Pi
 await tungguUploadSelesai(page);
 ```
 
-Export provinsi dipisah ke konstanta `PROVINSI_LOKASI_TEST` karena teks opsi
-autocomplete `Darat - <lokasi>, <provinsi>` berbeda per skenario. Durasi normal:
-±47 detik per run chromium.
+Dua konstanta dipisah supaya mengganti KBLI tidak menyisakan deskripsi lama:
+
+```js
+const KBLI_TEST = "10723";
+// Deskripsi KBLI 2025 yang tampil di field Bidang Usaha setelah KBLI dipilih.
+const KBLI_DESKRIPSI_TEST = "Industri Sirop";
+```
+
+Saat KBLI diganti, `KBLI_DESKRIPSI_TEST` **wajib** ikut diganti — assert
+`page.getByText(`${KBLI_TEST} - ${KBLI_DESKRIPSI_TEST}`)` akan gagal
+(`element(s) not found`) jika deskripsi tidak cocok dengan pemetaan KBLI 2025.
+
+Provinsi juga dipisah ke `PROVINSI_LOKASI_TEST` karena teks opsi autocomplete
+`Darat - <lokasi>, <provinsi>` berbeda per skenario. Durasi normal: ±53 detik
+per run chromium.
 
 ### 4.6 Varian KI: Kondisi Tertentu Pasal 27 (lokasi Kawasan Industri)
 
@@ -964,7 +977,7 @@ Teks kolom status terpotong ellipsis di tabel, jadi **jangan** assert teks penuh
 
 | Scenario | Assertion |
 | --- | --- |
-| KKPR Penilaian | `Persetujuan KKPR Penilaian (` + `Menunggu Verifikasi Persyarata…` |
+| KKPR Penilaian | `Persetujuan KKPR Penilaian (` + `Menunggu Verifikasi Persyarata…` → lalu terbit via API: baris `Disetujui` + `Unduh` + teks PDF |
 | MBR | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
 | Migas | `Persetujuan KKPR Kondisi Tertentu` + `Menunggu verifikasi kondisi` |
 | KEK | `Persetujuan KKPR Kondisi Tertentu (Utama)` + `Menunggu verifikasi kondisi` |
@@ -972,6 +985,7 @@ Teks kolom status terpotong ellipsis di tabel, jadi **jangan** assert teks penuh
 | KPBPB Sebagian | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu Verifikasi Persyarata…` |
 | KPBPB Seluruh | `Persetujuan KKPR Penilaian (Utama)` + `Menunggu verifikasi persyarata…` |
 | PenguasaanLahan Milik Sendiri | `Persetujuan KKPR Kondisi` + `Menunggu verifikasi kondisi` |
+| PenguasaanLahan Non-Kondisi | `Persetujuan KKPR Penilaian (` + `Menunggu Verifikasi Persyarata…` → lalu terbit via API: baris `Disetujui` + `Unduh` + teks PDF |
 | SKPBKI | dua dokumen: `Persetujuan KKPR Penilaian (Utama)` + `Belum melengkapi persyaratan`, dan `Pengecualian Berlokasi di Kawasan Industri (Utama)` + `Menunggu Verifikasi K/L` |
 | WIUP 05101 | `Tanpa KKPR (Utama)` + `Terbit Otomatis` (satu baris, keduanya difilter sekaligus) |
 | WIUP 06202 | `Tanpa KKPR (Utama)` + `Terbit Otomatis` (sama seperti 05101) |
@@ -981,6 +995,96 @@ Teks kolom status terpotong ellipsis di tabel, jadi **jangan** assert teks penuh
 
 Gunakan `toContainText` dengan prefiks stabil, atau sertakan karakter `…`
 apa adanya bila memakai `getByText`.
+
+---
+
+## 8A. Blok [G] Penerbitan izin via API + verifikasi UI
+
+Berlaku **hanya** untuk scenario yang butuh verifikasi pihak luar / aplikasi Gistaru /
+integrasi K/L — yaitu **KKPR Penilaian** dan **PenguasaanLahan Non-Kondisi**. Scenario
+lain (RDTR, Mikro, KEK, KI, MBR, Migas, SKPBKI, WIUP, UUCK, Kolektif, SatuLini) terbit
+sendiri lewat alur web dan **tidak** memakai blok ini.
+
+Alur: form web sampai `Menunggu Verifikasi Persyarata…` → terbitkan lewat
+`receiveLicenseKKPR` → refresh UI → verifikasi status + `Unduh` + isi PDF + `Kembali`.
+
+### 8A.1 Endpoint penerbitan
+
+```text
+POST https://api-stg.oss.go.id/stg/v1/kl/rba/receiveLicenseKKPR
+headers: user_key: <OSS_USER_KEY>   +   Content-Type: application/json
+```
+
+- **Cukup `user_key`** — tanpa `authorization: Bearer`, tanpa cookie sesi pelaku usaha.
+- `kd_izin` `056000000002` (PKKPR Darat), `kd_status` `50`, `detail_kd_status` `0`,
+  `persetujuan` `50`.
+- Sukses: `{"responreceiveLicenseKKPR":{"kode":200,"keterangan":"Sukses","nomor_izin":"…"}}`.
+- `nomor_izin` **tidak** tersimpan di `t_permohonan_izin.nomor` (kolom itu berisi nama
+  proyek) — laporkan sebagai nilai dari respons saja.
+- `nama_status`/`nip_status` kosong → backend menyimpan `ttd_nama='-'`.
+- `keterangan: "DISETUJUI by AI"` hanya konvensi testing, bukan nilai produk.
+
+### 8A.2 `data_teknis` tetap hardcode
+
+AutomationTest sering dijalankan dengan **VPN mati**, sehingga DBX/database tidak bisa
+diakses. Karena itu `data_teknis` **tidak** dibaca dari `t_izin_pkkpr` melainkan ditulis
+sebagai konstanta `DATA_TEKNIS_DEFAULT` (nilai baris `t_izin_pkkpr` lokasi
+`Automation_Darat_NonRDTR`). Yang diambil dinamis hanya `luas` (dari
+`getListLokasi.luas_tanah`) dan `satuan_luas_tanah` (dari lokasi, fallback ke default).
+
+### 8A.3 Urutan langkah di spec
+
+1. **`id_proyek` dari respons `prosesProyek`**, bukan dari URL — setelah submit aplikasi
+   me-redirect ke domain lain sehingga URL tidak lagi memuat `R-…`:
+   ```js
+   const tungguProsesProyek = page.waitForResponse(
+     (r) => r.url().includes("/prosesProyek") && r.request().method() === "POST",
+     { timeout: 180000 }
+   );
+   await tombolProsesModal.click();
+   const idProyek = String((await (await tungguProsesProyek).json())?.data?.id_proyek ?? "");
+   ```
+2. **Login API** untuk Bearer token (bukan `localStorage.user_token`, yang tidak ada di
+   origin `ujicoba-stg`). Bungkus `apiLogin.dispose()` dengan `try/finally`.
+3. `detailPerizinan` → `id_permohonan_izin`; `getListLokasi` → `id_proyek_lokasi`,
+   `id_permohonan`, `luas_tanah`; `getDetailPermohonan` → `nib` (rekursif + `trim()`).
+4. **Idempotensi**: bila `izin.status.code` sudah `50`, POST dilewati.
+5. POST `receiveLicenseKKPR`.
+6. **Verifikasi status dengan `expect.poll`** — baris log respon terbentuk ~2 detik
+   setelah POST, jadi `GET detailPerizinan` sekali langsung setelah POST bisa masih `00`:
+   ```js
+   await expect.poll(async () => { /* GET detailPerizinan */ return kode; },
+     { timeout: 30000, intervals: [1000, 2000, 3000] }).toBe("50");
+   ```
+   `status.code = "50"` berlabel **`Disetujui`**.
+
+### 8A.4 Verifikasi UI (refresh → status → Unduh → PDF → Kembali)
+
+- **`goto` langsung ke `detail-kegiatan` selalu dilempar ke dashboard** karena sesi
+  beranda belum terbentuk. Navigasi harus lewat menu:
+  `Perizinan Berusaha` → `Kelola Usaha` → `Kegiatan Usaha` → baris usaha →
+  `Detail Perizinan`.
+- **Tabel dokumen kosong sebelum reload.** Setelah mendarat di `detail-kegiatan`, tabel
+  hanya berisi header; `page.reload()` baru mengisi baris dokumen. Ini yang membuat
+  langkah "refresh browser" wajib, bukan opsional.
+- Baris dokumen difilter di level **row**, bukan `getByText` global:
+  `page.getByRole("row").filter({ hasText: "Persetujuan KKPR Penilaian" })`, lalu
+  `toContainText("Disetujui")` dan tombol `Unduh` di dalam baris itu.
+- **Pratinjau memakai `blob:` URL**, bukan URL endpoint. Byte PDF dibaca dari dalam
+  halaman (`fetch(iframe.src)` → base64 → `Buffer`), lalu teks diekstrak dengan
+  `inflateSync` + regex `Tj`/`TJ` (helper `ekstrakTeksPdf`).
+- **Wording yang diassert**: `/Persetujuan Kesesuaian Kegiatan Pemanfaatan Ruang/i`
+  (di PDF tampil KAPITAL; pencocokan case-insensitive).
+- **Jebakan body 61 byte**: endpoint cetak bisa menjawab `200 application/pdf` berisi
+  `{"status":404,"keterangan":"File tidak ditemukan di storage"}`. Selalu cek magic
+  `%PDF` sebelum menyimpulkan sukses — spec ini `expect(magic).toBe("%PDF")` sehingga
+  kegagalan storage muncul sebagai kegagalan yang jelas, bukan PDF "kosong".
+- Tutup pratinjau dengan `Kembali` lalu pastikan `iframe[title="pdf preview"]` hilang.
+
+### 8A.5 Timeout
+
+`test.setTimeout(420_000)` — blok verifikasi UI (buka menu + reload + pratinjau PDF)
+menambah waktu di atas alur form yang sudah panjang.
 
 ---
 

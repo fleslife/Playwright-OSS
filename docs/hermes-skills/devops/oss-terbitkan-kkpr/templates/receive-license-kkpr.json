@@ -1,0 +1,40 @@
+{
+  "IZINFINALKKPR": {
+    "nib": "{{NIB}}",
+    "oss_id": "{{OSS_ID}}",
+    "id_proyek": "{{ID_PROYEK}}",
+    "id_proyek_lokasi": "{{ID_PROYEK_LOKASI}}",
+    "id_izin": "{{ID_IZIN}}",
+    "kd_izin": "056000000002",
+    "kd_status": "50",
+    "detail_kd_status": "0",
+    "tgl_status": "{{TGL_STATUS_WIB}}",
+    "nip_status": "",
+    "nama_status": "",
+    "keterangan": "DISETUJUI by AI",
+    "data_teknis": {
+      "koordinat": "peta/P-201912310521370403276L-202311101452358963320-1.geojson",
+      "luas": {{LUAS}},
+      "satuan_luas_tanah": "{{SATUAN_LUAS}}",
+      "jenis_peruntukan": "{{JENIS_PERUNTUKAN}}",
+      "koefisien_dasar_bangunan": 0,
+      "koefisien_dasar_bangunan_list": {{KDB_LIST}},
+      "koefisien_lantai_bangunan": 0,
+      "koefisien_lantai_bangunan_list": {{KLB_LIST}},
+      "indikasi_program_pemanfaatan_ruang": "{{INDIKASI_PROGRAM}}",
+      "persyaratan_pelaksanaan_kegiatan": "{{PERSYARATAN_PELAKSANAAN}}",
+      "garis_sempadan_bangunan": {{GSB}},
+      "jarak_bebas_bangunan": {{JARAK_BEBAS}},
+      "koefesien_dasar_hijau_minimum": {{KDH}},
+      "koefesien_tapak_basement_maksimum": {{KTB}},
+      "jaringan_utilitas_kota": "{{JARINGAN_UTILITAS}}",
+      "persetujuan": "50",
+      "url_keterangan_peta": "test",
+      "url_peta": "",
+      "no_pertek": "",
+      "no_perda": "{{NO_PERDA}}",
+      "mempertimbangkan_list": null,
+      "ketentuan_baru_list": null
+    }
+  }
+}
